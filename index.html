@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZCIT — Régimen Hidrológico de Colombia</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700&family=Barlow:wght@300;400;500&family=Barlow+Semi+Condensed:wght@400;600&display=swap');
+:root{
+  --bg:#03111f;--surface:#061826;--border:#0f2e46;
+  --accent:#00c6e0;--green:#00e0a0;--orange:#ff8c00;
+  --yellow:#ffd060;--purple:#b06aff;
+  --text:#d6eeff;--muted:#567a96;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#000;display:flex;align-items:center;justify-content:center;font-family:'Barlow',sans-serif;overflow:hidden;}
+#slide{position:absolute;width:1280px;height:720px;background:var(--bg);overflow:hidden;transform-origin:top left;}
+#hdr{position:absolute;top:0;left:0;right:0;height:50px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:14px;}
+#hdr h1{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.05em;color:var(--accent);white-space:nowrap;}
+#hdr .sub{font-size:11px;color:var(--muted);font-weight:300;line-height:1.4;border-left:1px solid var(--border);padding-left:14px;}
+#mbadge{margin-left:auto;text-align:right;}
+#mbadge .mn{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--yellow);line-height:1;}
+#mbadge .zi{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;}
+#body{position:absolute;top:50px;bottom:66px;left:0;right:0;display:grid;grid-template-columns:1fr 360px;gap:1px;background:var(--border);}
+#mapwrap{background:var(--bg);position:relative;}
+#mapcan{width:100%;height:100%;display:block;}
+#rcol{background:var(--surface);display:flex;flex-direction:column;gap:1px;}
+#chartwrap{background:var(--bg);padding:8px 12px 2px;flex:0 0 210px;}
+#chartwrap .slabel{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+#precan{width:100%;display:block;}
+#infowrap{background:var(--surface);flex:1;padding:10px 14px;display:flex;flex-direction:column;gap:7px;}
+.slabel{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.legs{display:flex;flex-direction:column;gap:4px;}
+.leg{display:flex;align-items:flex-start;gap:7px;font-size:13px;color:var(--text);line-height:1.3;}
+.ld{width:18px;height:7px;border-radius:2px;flex-shrink:0;margin-top:3px;}
+.ltag{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:.07em;text-transform:uppercase;opacity:.55;}
+#dyn{background:rgba(0,198,224,.06);border-left:2px solid var(--accent);border-radius:0 3px 3px 0;padding:7px 9px;flex:1;}
+#dyn .et{font-family:'Barlow Condensed',sans-serif;font-size:13.5px;font-weight:600;color:var(--accent);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px;}
+#dyn .eb{font-size:13px;color:var(--muted);line-height:1.6;}
+#dyn .eb strong{color:var(--text);font-weight:500;}
+#ftr{position:absolute;bottom:0;left:0;right:0;height:66px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 18px;}
+#tlout{flex:1;display:flex;flex-direction:column;gap:5px;}
+#mbar{display:flex;justify-content:space-between;padding:0 6px;}
+.mt{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:.04em;color:var(--muted);cursor:pointer;transition:color .15s;min-width:22px;text-align:center;}
+.mt:hover,.mt.active{color:var(--yellow);}
+#trk{width:100%;height:6px;background:var(--border);border-radius:3px;cursor:pointer;position:relative;}
+#trkfill{height:100%;background:linear-gradient(90deg,var(--accent),#48ffe0);border-radius:3px;}
+#trkthumb{position:absolute;top:50%;width:13px;height:13px;background:var(--yellow);border-radius:50%;transform:translate(-50%,-50%);cursor:grab;box-shadow:0 0 8px var(--yellow);}
+.btn{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:6px 14px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;border-radius:3px;transition:all .18s;white-space:nowrap;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn.on{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+</style>
+</head>
+<body>
+<div id="slide">
+  <div id="hdr">
+    <h1>Zona de Convergencia Intertropical (ZCIT)</h1>
+    <div class="sub">Origen del régimen hidrológico bimodal y unimodal de Colombia<br>Migración estacional: ~12°N (jul–ago) ↔ ~5°S (ene–feb)</div>
+    <div id="mbadge"><div class="mn" id="mn">Enero</div><div class="zi" id="zi">ZCIT ≈ 3°S</div></div>
+  </div>
+  <div id="body">
+    <div id="mapwrap"><canvas id="mapcan"></canvas></div>
+    <div id="rcol">
+      <div id="chartwrap">
+        <div class="slabel">Precipitación mensual por región (mm)</div>
+        <canvas id="precan" height="175"></canvas>
+      </div>
+      <div id="infowrap">
+        <div class="slabel">Regímenes hidrológicos</div>
+        <div class="legs">
+          <div class="leg"><div class="ld" style="background:rgba(0,224,160,.8)"></div><div><strong style="color:#00e0a0">Bimodal</strong> — Andina y Caribe<div class="ltag">2 períodos lluviosos · Mar–May / Sep–Nov</div></div></div>
+          <div class="leg"><div class="ld" style="background:rgba(255,140,0,.8)"></div><div><strong style="color:#ff8c00">Unimodal</strong> — Pacífico, Orinoquía, Amazonía<div class="ltag">1 período lluvioso o lluvias quasi-permanentes</div></div></div>
+          <div class="leg"><div class="ld" style="background:rgba(255,208,96,.7);border:1px dashed rgba(255,208,96,.9)"></div><div><strong style="color:#ffd060">Banda ZCIT</strong> — convergencia de vientos alisios<div class="ltag">Genera nubosidad intensa y precipitación convectiva</div></div></div>
+        </div>
+        <div id="dyn"><div class="et" id="et">Posición: Sur</div><div class="eb" id="eb">La ZCIT se ubica al sur del ecuador. Colombia experimenta su <strong>período seco</strong> andino-caribeño.</div></div>
+      </div>
+    </div>
+  </div>
+  <div id="ftr">
+    <button class="btn on" id="bplay">&#9654; Reproducir</button>
+    <button class="btn" id="breset">&#8634;</button>
+    <button class="btn" id="bspeed">1x</button>
+    <div id="tlout">
+      <div id="mbar"></div>
+      <div id="trk"><div id="trkfill"></div><div id="trkthumb"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+const GEO={"colombia":[[-71.3185,11.8627],[-71.3545,11.8506],[-71.4013,11.8228],[-71.5345,11.7742],[-71.7181,11.7273],[-71.9593,11.6666],[-72.0133,11.6023],[-72.2473,11.1961],[-72.4453,11.1145],[-72.5173,11.0538],[-72.5713,10.9774],[-72.6901,10.835],[-72.7405,10.7274],[-72.8701,10.4913],[-72.9421,10.1962],[-72.9673,10.0295],[-73.0069,9.79],[-73.0645,9.6684],[-73.1401,9.5539],[-73.2229,9.4427],[-73.2949,9.3212],[-73.3561,9.2275],[-73.3669,9.1945],[-73.3381,9.1685],[-73.1941,9.1945],[-73.1365,9.2223],[-73.0573,9.2587],[-73.0105,9.2396],[-72.9601,9.1355],[-72.9061,9.1216],[-72.8521,9.1355],[-72.7981,9.1094],[-72.7261,8.849],[-72.6649,8.6268],[-72.5245,8.4897],[-72.4165,8.3821],[-72.3913,8.2866],[-72.3625,8.1529],[-72.3589,8.0869],[-72.3913,8.047],[-72.4453,7.9654],[-72.4597,7.8092],[-72.4705,7.7588],[-72.4777,7.613],[-72.4705,7.5245],[-72.4417,7.455],[-72.3949,7.4151],[-72.2977,7.3943],[-72.2077,7.37],[-72.1573,7.2502],[-72.0853,7.0974],[-72.0061,7.0332],[-71.8909,6.9898],[-71.8117,7.0054],[-71.6209,7.0332],[-71.4589,7.0262],[-71.2177,6.9846],[-71.1277,6.9863],[-71.0125,6.995],[-70.8109,7.0783],[-70.7389,7.0905],[-70.6561,7.0835],[-70.5373,7.0401],[-70.4689,7.0071],[-70.3861,6.9724],[-70.2673,6.9481],[-70.1881,6.9516],[-70.1305,6.9533],[-70.0945,6.9377],[-69.9037,6.6999],[-69.7381,6.495],[-69.5941,6.3214],[-69.4393,6.1357],[-69.4285,6.1235],[-69.3565,6.1478],[-69.3097,6.1374],[-69.2665,6.0992],[-69.1945,6.1148],[-69.0901,6.1843],[-68.9389,6.1982],[-68.7373,6.1565],[-68.4709,6.1565],[-68.1433,6.1982],[-67.9381,6.2416],[-67.8589,6.2902],[-67.7257,6.285],[-67.5673,6.2416],[-67.4809,6.1808],[-67.4701,6.12],[-67.4377,6.0263],[-67.4737,5.9308],[-67.5745,5.8336],[-67.6321,5.7086],[-67.6429,5.5593],[-67.6933,5.4482],[-67.7869,5.3753],[-67.8265,5.2711],[-67.8049,5.1323],[-67.8157,4.9309],[-67.8553,4.6653],[-67.8553,4.5073],[-67.8157,4.4552],[-67.7941,4.3806],[-67.7977,4.2833],[-67.7833,4.1983],[-67.7329,4.0872],[-67.6609,3.865],[-67.6033,3.7695],[-67.5529,3.733],[-67.4989,3.6914],[-67.3477,3.464],[-67.3117,3.4153],[-67.3225,3.3737],[-67.3369,3.3424],[-67.3549,3.3233],[-67.5133,3.1879],[-67.8337,2.8928],[-67.8625,2.8546],[-67.8589,2.7939],[-67.7653,2.8338],[-67.6681,2.8008],[-67.6177,2.7939],[-67.5961,2.7696],[-67.5673,2.6897],[-67.5349,2.6775],[-67.4881,2.6428],[-67.3909,2.5595],[-67.3117,2.471],[-67.2541,2.4293],[-67.2109,2.3894],[-67.1965,2.3321],[-67.2145,2.2748],[-67.1641,2.1429],[-67.1317,2.1012],[-67.1137,2.0508],[-67.1317,2.0005],[-67.0885,1.9397],[-67.0453,1.8234],[-66.9877,1.6793],[-66.9805,1.6012],[-66.9589,1.5648],[-66.9301,1.4589],[-66.8833,1.3582],[-66.8941,1.2905],[-66.8761,1.2228],[-67.0669,1.1776],[-67.0813,1.1846],[-67.0921,1.2106],[-67.0885,1.3998],[-67.0885,1.6151],[-67.1209,1.7036],[-67.2073,1.8443],[-67.3189,2.0318],[-67.3513,2.0856],[-67.4017,2.1168],[-67.4593,2.1203],[-67.4989,2.1081],[-67.5565,2.0734],[-67.6105,2.0352],[-67.7113,1.9224],[-67.8157,1.7904],[-67.8769,1.7609],[-67.9345,1.7488],[-67.9885,1.7523],[-68.0317,1.7887],[-68.0785,1.8599],[-68.1289,1.9554],[-68.1937,1.9866],[-68.2189,1.9571],[-68.2405,1.9016],[-68.2549,1.846],[-68.2117,1.7748],[-68.1757,1.7193],[-68.2405,1.721],[-68.4421,1.721],[-68.6797,1.721],[-68.9137,1.721],[-69.1225,1.721],[-69.3205,1.721],[-69.3961,1.7262],[-69.4717,1.7575],[-69.5437,1.7731],[-69.5797,1.7714],[-69.6517,1.7401],[-69.7381,1.7349],[-69.7993,1.7054],[-69.8497,1.7089],[-69.8497,1.5439],[-69.8497,1.3096],[-69.8533,1.0596],[-69.7993,1.0787],[-69.7525,1.0769],[-69.7165,1.0596],[-69.6193,1.0735],[-69.5689,1.0665],[-69.5185,1.0596],[-69.4717,1.0579],[-69.4429,1.0388],[-69.4033,1.0422],[-69.3601,1.0648],[-69.3133,1.0509],[-69.2593,1.0162],[-69.2233,0.9624],[-69.1945,0.8981],[-69.1621,0.8634],[-69.1657,0.8027],[-69.1657,0.7541],[-69.1765,0.7124],[-69.1621,0.6863],[-69.1549,0.6586],[-69.1549,0.6429],[-69.1729,0.636],[-69.2125,0.6308],[-69.2557,0.6256],[-69.2845,0.6273],[-69.3061,0.6516],[-69.3277,0.6551],[-69.3601,0.6516],[-69.3925,0.6673],[-69.4213,0.6985],[-69.4717,0.7297],[-69.5257,0.7159],[-69.5653,0.7002],[-69.6049,0.6811],[-69.6373,0.6603],[-69.6733,0.6655],[-69.7201,0.6499],[-69.7561,0.6256],[-69.8065,0.6082],[-69.8605,0.5978],[-69.9253,0.5891],[-69.9865,0.5857],[-70.0549,0.5787],[-70.0585,0.4468],[-70.0657,0.1899],[-70.0693,0.018],[-70.0693,-0.1383],[-70.0441,-0.1955],[-69.9217,-0.3171],[-69.8281,-0.3813],[-69.7489,-0.4525],[-69.6661,-0.482],[-69.6337,-0.5098],[-69.6121,-0.5532],[-69.6013,-0.6],[-69.5905,-0.64],[-69.6013,-0.6816],[-69.6193,-0.7216],[-69.6121,-0.7632],[-69.5833,-0.7962],[-69.5761,-0.8379],[-69.5545,-0.8778],[-69.5437,-0.9177],[-69.5185,-0.9455],[-69.4897,-0.9663],[-69.4501,-0.9993],[-69.4429,-1.0288],[-69.4501,-1.0653],[-69.4501,-1.0913],[-69.4105,-1.1521],[-69.3997,-1.1955],[-69.4177,-1.2458],[-69.4357,-1.4212],[-69.4789,-1.6225],[-69.5077,-1.7753],[-69.5509,-2.0236],[-69.6049,-2.3135],[-69.6697,-2.6676],[-69.7309,-3.0165],[-69.7957,-3.3551],[-69.8497,-3.6606],[-69.9109,-3.9974],[-69.9469,-4.2005],[-69.9649,-4.2352],[-70.0189,-4.1623],[-70.0945,-4.0929],[-70.1665,-4.0495],[-70.1989,-3.9957],[-70.2385,-3.8828],[-70.2997,-3.8446],[-70.3393,-3.8151],[-70.3789,-3.8186],[-70.4221,-3.8498],[-70.4869,-3.8689],[-70.5301,-3.8672],[-70.7065,-3.7891],[-70.7353,-3.7821],[-70.6201,-3.6051],[-70.4185,-3.2891],[-70.2889,-3.0877],[-70.1485,-2.8638],[-70.0729,-2.7509],[-70.0657,-2.7301],[-70.0657,-2.7023],[-70.0945,-2.6589],[-70.1665,-2.6398],[-70.2457,-2.6069],[-70.2961,-2.553],[-70.3645,-2.5287],[-70.4185,-2.4905],[-70.5157,-2.4523],[-70.5769,-2.4176],[-70.6489,-2.4055],[-70.7065,-2.3412],[-70.9153,-2.218],[-70.9693,-2.2076],[-71.0269,-2.2249],[-71.1133,-2.2458],[-71.1961,-2.3135],[-71.3005,-2.3343],[-71.3977,-2.3343],[-71.4481,-2.2944],[-71.4949,-2.2787],[-71.5597,-2.2249],[-71.6713,-2.1815],[-71.7541,-2.152],[-71.8045,-2.1659],[-71.8657,-2.2284],[-71.9341,-2.2892],[-71.9845,-2.3274],[-72.0529,-2.3239],[-72.1357,-2.3812],[-72.2185,-2.4003],[-72.3013,-2.4089],[-72.3949,-2.428],[-72.4993,-2.3951],[-72.5857,-2.3655],[-72.6253,-2.3517],[-72.6613,-2.3603],[-72.7153,-2.3916],[-72.8125,-2.4055],[-72.8881,-2.4089],[-72.9421,-2.3933],[-72.9889,-2.3395],[-73.0681,-2.3117],[-73.1545,-2.2787],[-73.1725,-2.2076],[-73.1617,-2.1555],[-73.1257,-2.0808],[-73.1437,-2.0027],[-73.1797,-1.8812],[-73.1977,-1.8309],[-73.2229,-1.7875],[-73.2661,-1.7718],[-73.3489,-1.784],[-73.4389,-1.7371],[-73.4965,-1.6937],[-73.5253,-1.6382],[-73.4929,-1.5375],[-73.5217,-1.4489],[-73.5757,-1.4021],[-73.6117,-1.317],[-73.6657,-1.2493],[-73.7341,-1.2146],[-73.8061,-1.218],[-73.8637,-1.1972],[-73.9285,-1.126],[-73.9861,-1.0983],[-74.0545,-1.0288],[-74.1805,-0.9976],[-74.2453,-0.9698],[-74.2849,-0.9281],[-74.3353,-0.85],[-74.3281,-0.8084],[-74.3533,-0.7667],[-74.3749,-0.692],[-74.4181,-0.5809],[-74.4649,-0.5184],[-74.5153,-0.4698],[-74.5549,-0.4299],[-74.6161,-0.3709],[-74.6917,-0.3344],[-74.7565,-0.298],[-74.7817,-0.2441],[-74.8033,-0.2007],[-74.8357,-0.2025],[-74.8897,-0.199],[-74.9437,-0.1886],[-75.005,-0.1556],[-75.0554,-0.1174],[-75.1382,-0.0497],[-75.185,-0.041],[-75.2246,-0.041],[-75.2858,-0.107],[-75.4658,-0.0376],[-75.617,0.0631],[-75.7754,0.0892],[-75.8798,0.1517],[-75.9734,0.2471],[-76.0274,0.3131],[-76.067,0.3461],[-76.2722,0.4398],[-76.3118,0.4485],[-76.3874,0.4051],[-76.4126,0.3791],[-76.4198,0.3044],[-76.427,0.261],[-76.4954,0.235],[-76.6034,0.2402],[-76.679,0.268],[-76.7294,0.2714],[-76.7402,0.2506],[-76.769,0.2419],[-76.8302,0.2471],[-76.9202,0.268],[-77.003,0.2957],[-77.1146,0.3548],[-77.165,0.3478],[-77.291,0.36],[-77.3954,0.3947],[-77.4242,0.4242],[-77.4674,0.636],[-77.4818,0.6516],[-77.525,0.6603],[-77.6006,0.6898],[-77.6474,0.7228],[-77.6726,0.7818],[-77.7014,0.8374],[-77.831,0.8252],[-78.0362,0.8981],[-78.1802,0.9693],[-78.3134,1.0457],[-78.5114,1.1985],[-78.587,1.2367],[-78.6806,1.2835],[-78.7382,1.3582],[-78.8282,1.4346],[-78.8606,1.4554],[-78.8894,1.5248],[-79.0262,1.6238],[-78.9578,1.7523],[-78.7922,1.8495],[-78.5762,1.7731],[-78.551,1.9241],[-78.6302,2.0561],[-78.6158,2.306],[-78.5906,2.3564],[-78.533,2.4241],[-78.461,2.4692],[-78.4178,2.4831],[-78.3422,2.4605],[-78.2954,2.5109],[-78.119,2.4883],[-78.065,2.5092],[-78.029,2.5439],[-77.9858,2.5682],[-77.9318,2.6289],[-77.8994,2.6984],[-77.8742,2.7262],[-77.813,2.7157],[-77.8094,2.747],[-77.777,2.7869],[-77.669,2.8789],[-77.6726,2.9188],[-77.7014,3.0074],[-77.6942,3.0404],[-77.633,3.0508],[-77.5574,3.0768],[-77.5214,3.1602],[-77.471,3.2331],[-77.417,3.3424],[-77.3558,3.3494],[-77.3234,3.4744],[-77.2442,3.5855],[-77.0786,3.9136],[-77.1254,3.9066],[-77.165,3.8615],[-77.2118,3.8667],[-77.2622,3.8927],[-77.2478,4.0403],[-77.2766,4.0577],[-77.3594,3.9448],[-77.4278,4.0611],[-77.435,4.1306],[-77.4062,4.2],[-77.4098,4.2469],[-77.5214,4.2122],[-77.5142,4.2556],[-77.4458,4.3007],[-77.4134,4.3476],[-77.3522,4.3979],[-77.327,4.4743],[-77.3126,4.5941],[-77.2874,4.7226],[-77.3054,4.7851],[-77.3378,4.8389],[-77.3666,5.0767],[-77.3594,5.2156],[-77.3738,5.3232],[-77.4026,5.417],[-77.5358,5.5367],[-77.3234,5.6756],[-77.2478,5.7798],[-77.345,5.995],[-77.471,6.1773],[-77.4746,6.285],[-77.4386,6.2711],[-77.399,6.2745],[-77.3594,6.5037],[-77.3702,6.5749],[-77.4386,6.6912],[-77.525,6.6929],[-77.6006,6.837],[-77.6474,6.87],[-77.6798,6.9603],[-77.8022,7.1373],[-77.8994,7.2293],[-77.8274,7.4429],[-77.7662,7.4845],[-77.7446,7.5366],[-77.7698,7.6686],[-77.7626,7.6981],[-77.7482,7.712],[-77.7338,7.7102],[-77.705,7.6911],[-77.6582,7.6338],[-77.6186,7.5644],[-77.5862,7.5436],[-77.5394,7.5661],[-77.3522,7.705],[-77.363,7.7484],[-77.345,7.8369],[-77.2838,7.9081],[-77.2154,7.9324],[-77.1974,7.9724],[-77.2118,8.0331],[-77.2838,8.1876],[-77.345,8.2692],[-77.3846,8.3508],[-77.4062,8.4272],[-77.4782,8.4984],[-77.4494,8.5661],[-77.3918,8.6442],[-77.3738,8.6581],[-77.345,8.6372],[-77.2622,8.4932],[-77.129,8.4011],[-76.9922,8.2501],[-76.9346,8.1477],[-76.8914,8.1286],[-76.8518,8.0904],[-76.8698,8.0626],[-76.913,8.0331],[-76.9238,7.9724],[-76.895,7.9394],[-76.8662,7.9185],[-76.787,7.9324],[-76.7438,8.0019],[-76.7726,8.3109],[-76.8194,8.4654],[-76.8734,8.5123],[-76.9202,8.573],[-76.8878,8.6199],[-76.8014,8.6407],[-76.6898,8.6945],[-76.2758,8.9897],[-76.1354,9.2657],[-76.0274,9.3664],[-75.905,9.4306],[-75.7574,9.415],[-75.6386,9.4497],[-75.6026,9.5382],[-75.635,9.658],[-75.6818,9.7292],[-75.6386,9.8351],[-75.5918,9.9931],[-75.5954,10.125],[-75.5378,10.2049],[-75.5594,10.2361],[-75.6422,10.1719],[-75.707,10.1441],[-75.671,10.1962],[-75.5522,10.3281],[-75.4946,10.5278],[-75.4478,10.6111],[-75.2822,10.7274],[-75.2462,10.7829],[-75.1238,10.8697],[-74.9221,11.0572],[-74.8429,11.1093],[-74.4541,10.9895],[-74.3317,10.9965],[-74.3533,10.9739],[-74.4109,10.967],[-74.4937,10.934],[-74.5153,10.8628],[-74.4613,10.7864],[-74.4001,10.7656],[-74.3497,10.8142],[-74.2993,10.9531],[-74.2201,11.1058],[-74.1985,11.2656],[-74.1445,11.3211],[-74.0581,11.3402],[-73.9105,11.309],[-73.7953,11.276],[-73.6765,11.2708],[-73.3129,11.2951],[-72.7225,11.7117],[-72.4453,11.802],[-72.2761,11.8888],[-72.1645,12.0606],[-72.1357,12.1891],[-72.0565,12.2377],[-71.9701,12.2377],[-71.9305,12.269],[-71.9197,12.3089],[-71.7145,12.42],[-71.5957,12.4339],[-71.4949,12.4321],[-71.2609,12.3349],[-71.1565,12.1648],[-71.1385,12.0468],[-71.2825,11.9183],[-71.3185,11.8627]],"venezuela":[[-60.018,8.5487],[-59.8488,8.2484],[-60.72,7.5366],[-60.3528,7.0037],[-61.1448,6.6947],[-61.1304,6.2138],[-61.3896,5.9395],[-60.6264,4.8927],[-61.5552,4.2886],[-62.7108,4.0177],[-62.8584,3.5942],[-63.3372,3.9431],[-64.0212,3.9292],[-64.788,4.2764],[-64.2228,3.5872],[-64.0464,2.5022],[-63.3876,2.4119],[-63.3948,2.2227],[-65.5549,0.6881],[-65.6449,0.9711],[-66.3001,0.7523],[-66.8761,1.2228],[-67.2109,2.3894],[-67.8589,2.7939],[-67.3117,3.4153],[-67.8553,4.5073],[-67.4809,6.1808],[-69.4285,6.1235],[-70.1305,6.9533],[-72.0061,7.0332],[-72.4705,7.5245],[-72.3625,8.1529],[-72.7981,9.1094],[-73.3669,9.1945],[-72.6901,10.835],[-71.9593,11.6666],[-71.3185,11.8627],[-71.9557,11.5694],[-71.5957,10.658],[-72.1141,9.816],[-71.6857,9.073],[-71.2429,9.1598],[-71.0521,9.7066],[-71.5453,10.7795],[-70.0981,11.519],[-69.8065,11.4739],[-70.2853,11.8853],[-70.0045,12.1787],[-69.6301,11.4791],[-68.8273,11.4322],[-68.3989,11.1614],[-68.1397,10.493],[-66.2461,10.6319],[-65.8501,10.2569],[-65.1301,10.0694],[-63.7332,10.5034],[-64.2984,10.6354],[-61.8792,10.7413],[-62.9124,10.5312],[-62.7396,10.0556],[-62.5488,10.1996],[-62.322,9.783],[-62.0772,9.9757],[-61.7352,9.632],[-61.5876,9.8941],[-60.792,9.3612],[-61.2456,8.6008],[-61.62,8.5973],[-61.3032,8.4098],[-60.018,8.5487]],"ecuador":[[-75.2858,-0.107],[-75.6278,-0.1226],[-75.2606,-0.5896],[-75.5702,-1.5305],[-76.679,-2.5635],[-77.8598,-2.9818],[-78.1586,-3.4644],[-78.3458,-3.3967],[-78.6878,-4.5616],[-79.0334,-4.9696],[-79.3322,-4.9279],[-79.6382,-4.4557],[-80.477,-4.4297],[-80.4914,-4.0095],[-80.1782,-3.8776],[-80.3258,-3.3881],[-79.9622,-3.1572],[-79.7282,-2.5791],[-79.8434,-2.067],[-79.9262,-2.5478],[-80.0054,-2.3534],[-80.2862,-2.7075],[-80.9306,-2.2683],[-80.7614,-1.935],[-80.9018,-1.0792],[-80.2826,-0.6209],[-80.4806,-0.3674],[-80.045,0.1551],[-80.0342,0.8339],[-78.9002,1.2054],[-78.8606,1.4554],[-77.7014,0.8374],[-77.3954,0.3947],[-76.4954,0.235],[-76.2722,0.4398],[-75.2858,-0.107]],"peru":[[-69.9649,-4.2352],[-70.8001,-4.1727],[-72.8881,-5.1223],[-73.2373,-6.098],[-73.1365,-6.466],[-73.7593,-6.9052],[-73.7197,-7.3097],[-74.0005,-7.5562],[-72.9745,-8.9936],[-73.2085,-9.412],[-72.3805,-9.5109],[-72.1825,-10.004],[-71.2393,-9.9658],[-70.5409,-9.438],[-70.6417,-11.0108],[-69.5797,-10.9518],[-68.6869,-12.5021],[-68.9785,-12.8805],[-69.0757,-13.6826],[-68.8705,-14.1704],[-69.3601,-14.7953],[-69.1729,-15.2363],[-69.4213,-15.6408],[-69.2161,-16.1494],[-68.8417,-16.3386],[-69.6265,-17.1997],[-69.5113,-17.5052],[-69.8533,-17.7031],[-69.9253,-18.2066],[-70.4185,-18.3455],[-71.5309,-17.2952],[-75.1058,-15.4116],[-75.9338,-14.6339],[-76.3766,-13.8631],[-76.2254,-13.3718],[-77.633,-11.2886],[-78.7634,-8.6169],[-79.9946,-6.7698],[-81.143,-6.0563],[-80.8802,-5.6344],[-81.3374,-4.6692],[-81.233,-4.2335],[-80.3258,-3.3881],[-80.1782,-3.8776],[-80.4914,-4.0095],[-80.477,-4.4297],[-79.6382,-4.4557],[-79.3322,-4.9279],[-79.0334,-4.9696],[-78.6878,-4.5616],[-78.3458,-3.3967],[-78.1586,-3.4644],[-77.8598,-2.9818],[-76.679,-2.5635],[-75.5702,-1.5305],[-75.2606,-0.5896],[-75.6278,-0.1226],[-75.2246,-0.041],[-73.6657,-1.2493],[-72.9421,-2.3933],[-70.9693,-2.2076],[-70.0945,-2.6589],[-70.7353,-3.7821],[-70.3393,-3.8151],[-69.9649,-4.2352]],"brazil":[[-66.8761,1.2228],[-65.4721,0.6916],[-63.4308,2.155],[-64.788,4.2764],[-62.8584,3.5942],[-60.6516,5.2208],[-59.9892,5.0836],[-59.55,3.9344],[-59.9928,2.6897],[-58.8624,1.2037],[-57.12,2.0144],[-55.9644,1.8564],[-55.9572,2.5213],[-52.9655,2.1828],[-51.4607,4.3146],[-49.8983,1.1637],[-52.6631,-1.5514],[-50.8955,-0.9368],[-50.4023,-2.0149],[-49.3151,-1.7319],[-49.6355,-2.6572],[-48.1163,-0.7372],[-47.2703,-0.6452],[-44.653,-1.7458],[-44.7214,-3.204],[-44.2282,-2.4714],[-43.3786,-2.376],[-39.9658,-2.862],[-37.1758,-4.9123],[-35.2354,-5.5667],[-34.9653,-8.4068],[-38.2414,-12.8441],[-38.8534,-12.7902],[-39.1558,-17.7031],[-40.999,-21.9997],[-42.043,-22.9476],[-44.6386,-23.0552],[-48.7319,-25.3693],[-48.8003,-28.5757],[-52.0403,-32.1154],[-50.5823,-30.4385],[-51.2987,-30.0357],[-51.2843,-30.7509],[-53.3723,-33.7421],[-53.1239,-32.7369],[-53.7611,-32.0564],[-55.6044,-30.8516],[-56.004,-31.079],[-56.832,-30.1069],[-57.6096,-30.1885],[-55.7268,-28.2042],[-53.8367,-27.121],[-53.6675,-26.2877],[-54.0131,-25.5776],[-54.6143,-25.5759],[-54.2435,-24.0465],[-55.4172,-23.951],[-55.7988,-22.3539],[-57.9552,-22.1091],[-58.1316,-19.7447],[-57.4944,-18.2153],[-58.3944,-17.2344],[-58.344,-16.2848],[-60.1764,-16.2692],[-60.5076,-13.7902],[-64.9932,-11.9761],[-65.3965,-9.7123],[-68.6221,-11.1098],[-70.6417,-11.0108],[-70.5409,-9.438],[-72.1825,-10.004],[-73.2085,-9.412],[-72.9745,-8.9936],[-74.0005,-7.5562],[-72.8881,-5.1223],[-69.9721,-4.3012],[-69.3997,-1.1955],[-70.0549,0.5787],[-69.1549,0.6429],[-69.8533,1.0596],[-69.8497,1.7089],[-67.4017,2.1168],[-66.8761,1.2228]],"panama":[[-77.3738,8.6581],[-77.1974,7.9724],[-77.5394,7.5661],[-77.7626,7.6981],[-77.8994,7.2293],[-78.4214,8.0609],[-78.1406,8.3855],[-77.759,8.1338],[-78.101,8.4966],[-78.4106,8.356],[-79.0874,8.9966],[-79.5086,8.9706],[-80.459,8.2137],[-80.0126,7.5002],[-80.6678,7.2259],[-80.9018,7.278],[-81.0638,7.8994],[-81.269,7.6252],[-81.7262,8.1373],[-82.6802,8.3213],[-82.8782,8.0713],[-83.0258,8.3369],[-82.727,8.9167],[-82.9394,9.0608],[-82.8026,9.592],[-82.3706,9.4289],[-82.079,8.9341],[-81.7802,8.9567],[-81.8954,9.1407],[-81.3554,8.7813],[-79.577,9.5973],[-79.1126,9.5365],[-78.083,9.2362],[-77.3738,8.6581]]};
+
+// Equirectangular projection with cos(lat) correction
+// Canvas ~919x604px, lat range 18.5° → corrected lon range ~28.2° centered on Colombia
+// This gives equal pixel/degree on both axes (isotropic projection)
+const LAT0=-5, LAT1=13.5;
+const LAT_CENTER = (LAT0+LAT1)/2;  // ~4.25°N
+const COS_FACTOR = Math.cos(LAT_CENTER * Math.PI / 180); // ~0.9973
+
+function g2c(lo,la,W,H){
+  // Compute lon range dynamically from canvas size so projection is always correct
+  var lat_range = LAT1 - LAT0;
+  var lon_range_corrected = (W / H) * lat_range / COS_FACTOR;
+  var lon_center = -72.95; // Colombia geographic center longitude
+  var LON0 = lon_center - lon_range_corrected / 2;
+  var LON1 = lon_center + lon_range_corrected / 2;
+  return [((lo-LON0)/(LON1-LON0))*W,(1-(la-LAT0)/(LAT1-LAT0))*H];
+}
+const MF=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const ZL=[-3,-2,2,6,9,11,12,11,8,4,0,-2];
+const ZW=[4,4,5,5,6,6,7,6,6,6,5,4];
+const PR={
+  'Andina':  {c:'#00e0a0',v:[70,90,160,230,200,100,60,80,160,250,200,100]},
+  'Caribe':  {c:'#00c6e0',v:[20,15,30,80,160,130,80,100,180,200,120,40]},
+  'Pacifico':{c:'#ff8c00',v:[320,310,350,400,450,470,490,480,460,430,400,360]},
+  'Orinoquia':{c:'#ffd060',v:[10,15,40,120,250,320,350,320,280,180,60,15]}
+};
+const EX=[
+  {t:'ZCIT al sur - Periodo seco andino',b:'La ZCIT se ubica <strong>al sur del Ecuador</strong>. Colombia recibe poca lluvia en las regiones Andina y Caribe. La zona Pacifica mantiene precipitaciones por su cercania permanente al ecuador termico.'},
+  {t:'ZCIT desplazandose al norte',b:'La ZCIT inicia su migracion hacia el norte. Colombia anticipa el inicio del <strong>primer periodo lluvioso</strong> en la region Andina y Caribe.'},
+  {t:'1er cruce de la ZCIT sobre Colombia',b:'La ZCIT cruza el territorio colombiano <strong>por primera vez en el ano</strong>. Inicia el periodo lluvioso marzo-abril en Andina y Caribe. Este cruce es el mecanismo del <strong>regimen bimodal</strong>.'},
+  {t:'Primer pico lluvioso - Region Andina',b:'La ZCIT genera el <strong>primer maximo de precipitacion</strong> del ano (abril). Andina y Caribe en su primer periodo humedo. La Orinoquia comienza a activarse con su temporada lluviosa unimodal.'},
+  {t:'ZCIT avanzando - Veranillo se aproxima',b:'La ZCIT sigue migrando al norte. La region Andina entra en el <strong>veranillo de San Juan</strong> (periodo seco intermedio). En la Orinoquia la temporada lluviosa gana intensidad.'},
+  {t:'ZCIT al norte - Veranillo de San Juan',b:'La ZCIT se aleja hacia el norte de Colombia (~11N). Andina y Caribe en el <strong>veranillo de San Juan</strong>. Orinoquia y Pacifico en pleno periodo lluvioso unimodal.'},
+  {t:'ZCIT en posicion maxima septentrional',b:'Posicion maxima de la ZCIT (~12N). Orinoquia y Pacifico en su <strong>periodo mas lluvioso del ano</strong>. El interior andino vive el periodo seco intermedio.'},
+  {t:'ZCIT iniciando retorno al sur',b:'La ZCIT empieza a descender. Inicia la activacion del <strong>segundo periodo lluvioso</strong> en Andina y Caribe. Este segundo cruce completara el ciclo bimodal del ano.'},
+  {t:'2do cruce - Maximo pluviometrico anual',b:'La ZCIT cruza Colombia <strong>por segunda vez</strong>. <strong>Septiembre-octubre</strong>: pico maximo anual de precipitacion en la region Andina. Aumenta el riesgo de deslizamientos e inundaciones.'},
+  {t:'Octubre - Maximo pluviometrico andino',b:'<strong>Octubre es el mes mas lluvioso</strong> en gran parte de la region Andina. Critico para la recarga de embalses y acuiferos del sistema hidrico nacional.'},
+  {t:'ZCIT saliendo - Descenso de lluvias',b:'La ZCIT migra hacia el sur del ecuador. Las lluvias disminuyen en Andina y Caribe. La Orinoquia entra en su periodo seco. Se completa el ciclo bimodal andino del ano.'},
+  {t:'ZCIT en posicion sur - Ciclo completado',b:'La ZCIT completa el ciclo anual: <strong>2 cruces sobre Andina/Caribe</strong> = regimen bimodal; <strong>permanencia sobre Pacifico/Amazonia</strong> = regimen unimodal.'}
+];
+const REGS=[
+  {name:'Caribe',   tag:'BIMODAL',  col:'#00c6e0',fill:'rgba(0,198,224,0.30)',  llon:-74.2,llat:10.7, clip:{lo0:-80,lo1:-71,la0:8.0,la1:13.5}},
+  {name:'Andina',   tag:'BIMODAL',  col:'#00e0a0',fill:'rgba(0,224,160,0.26)',  llon:-75.8,llat:5.8,  clip:{lo0:-77.5,lo1:-72.5,la0:1.5,la1:9.0}},
+  {name:'Pacifico', tag:'UNIMODAL', col:'#ff8c00',fill:'rgba(255,140,0,0.30)',  llon:-77.5,llat:4.5,  clip:{lo0:-80,lo1:-76.5,la0:-2,la1:8.5}},
+  {name:'Orinoquia',tag:'UNIMODAL', col:'#ffd060',fill:'rgba(255,208,96,0.24)',  llon:-71.0,llat:5.0,  clip:{lo0:-73.5,lo1:-66.5,la0:2.0,la1:10.0}},
+  {name:'Amazonia', tag:'UNIMODAL', col:'#b06aff',fill:'rgba(176,106,255,0.24)',llon:-71.8,llat:0.8,  clip:{lo0:-75,lo1:-66.5,la0:-5,la1:3.0}}
+];
+const CITS=[
+  {n:'Bogota',lo:-74.08,la:4.71},{n:'Medellin',lo:-75.56,la:6.25},
+  {n:'Cali',lo:-76.52,la:3.43},{n:'Barranquilla',lo:-74.78,la:10.96},
+  {n:'Leticia',lo:-69.94,la:-4.09}
+];
+
+let month=0,t=0,playing=false,raf=null,lastTs=0,acc=0,spd=1;
+const MDUR=1200;
+const slide=document.getElementById('slide');
+const mc=document.getElementById('mapcan');
+const mx=mc.getContext('2d');
+const pc=document.getElementById('precan');
+const px=pc.getContext('2d');
+
+function scaleSlide(){
+  const sc=Math.min(window.innerWidth/1280,window.innerHeight/720);
+  slide.style.transform='scale('+sc+')';
+  slide.style.left=((window.innerWidth-1280*sc)/2)+'px';
+  slide.style.top=((window.innerHeight-720*sc)/2)+'px';
+}
+
+function sizeC(){
+  mc.width=mc.parentElement.clientWidth;
+  mc.height=mc.parentElement.clientHeight;
+  pc.width=pc.parentElement.clientWidth-24;
+  draw();
+}
+
+function pth(ctx,pts,W,H){
+  ctx.beginPath();
+  pts.forEach(function(p,i){
+    var r=g2c(p[0],p[1],W,H);
+    i===0?ctx.moveTo(r[0],r[1]):ctx.lineTo(r[0],r[1]);
+  });
+  ctx.closePath();
+}
+
+function arw(ctx,x1,y1,x2,y2,s){
+  var a=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-s*Math.cos(a-0.42),y2-s*Math.sin(a-0.42));
+  ctx.lineTo(x2-s*Math.cos(a+0.42),y2-s*Math.sin(a+0.42));
+  ctx.closePath();ctx.fill();
+}
+
+function drawMap(tt){
+  var W=mc.width,H=mc.height,ctx=mx;
+  ctx.clearRect(0,0,W,H);
+  // Ocean bg
+  var og=ctx.createLinearGradient(0,0,0,H);
+  og.addColorStop(0,'#020d1a');og.addColorStop(1,'#010a14');
+  ctx.fillStyle=og;ctx.fillRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+  for(var la=-4;la<=13;la+=2){var r=g2c(-80,la,W,H);ctx.beginPath();ctx.moveTo(0,r[1]);ctx.lineTo(W,r[1]);ctx.stroke();}
+  for(var lo=-95;lo<=-52;lo+=2){var r=g2c(lo,0,W,H);ctx.beginPath();ctx.moveTo(r[0],0);ctx.lineTo(r[0],H);ctx.stroke();}
+  // Equator
+  var eq=g2c(-80,0,W,H)[1];
+  ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1;ctx.setLineDash([6,4]);
+  ctx.beginPath();ctx.moveTo(0,eq);ctx.lineTo(W,eq);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,255,255,0.3)';
+  ctx.font=Math.max(9,W*0.018)+'px Barlow Condensed';
+  ctx.fillText('0°',3,eq-3);
+  // Lat labels
+  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.font=Math.max(8,W*0.016)+'px Barlow Condensed';
+  [-4,-2,2,4,6,8,10,12].forEach(function(la){
+    var y=g2c(-80,la,W,H)[1];ctx.fillText((la>0?'+':'')+la+'°',3,y-2);
+  });
+  // Neighbors
+  [GEO.venezuela,GEO.ecuador,GEO.peru,GEO.panama].forEach(function(pts){
+    if(!pts||!pts.length)return;
+    pth(ctx,pts,W,H);
+    ctx.fillStyle='rgba(255,255,255,0.04)';ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=0.7;ctx.stroke();
+  });
+  // ZCIT
+  var m0=Math.floor(tt)%12,m1=(m0+1)%12,f=tt-Math.floor(tt);
+  var zLat=ZL[m0]+(ZL[m1]-ZL[m0])*f;
+  var zW=ZW[m0]+(ZW[m1]-ZW[m0])*f;
+  var yc=g2c(-80,zLat,W,H)[1];
+  var yt=g2c(-80,zLat+zW/2,W,H)[1];
+  var yb=g2c(-80,zLat-zW/2,W,H)[1];
+  var bh=Math.abs(yb-yt);
+  var zg=ctx.createLinearGradient(0,yt,0,yb);
+  zg.addColorStop(0,'rgba(255,216,60,0)');
+  zg.addColorStop(0.25,'rgba(255,216,60,0.16)');
+  zg.addColorStop(0.5,'rgba(255,228,80,0.36)');
+  zg.addColorStop(0.75,'rgba(255,216,60,0.16)');
+  zg.addColorStop(1,'rgba(255,216,60,0)');
+  ctx.fillStyle=zg;ctx.fillRect(0,yt,W,bh);
+  ctx.strokeStyle='rgba(255,208,96,0.8)';ctx.lineWidth=2;ctx.setLineDash([8,4]);
+  ctx.beginPath();ctx.moveTo(0,yc);ctx.lineTo(W,yc);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,208,96,0.95)';
+  ctx.font='bold '+Math.max(9,W*0.022)+'px Barlow Condensed';
+  ctx.fillText('ZCIT',W-50,yc-6);
+  // Wind arrows
+  ctx.strokeStyle='rgba(120,200,255,0.28)';ctx.fillStyle='rgba(120,200,255,0.28)';ctx.lineWidth=1;
+  for(var lo2=-86;lo2<=-60;lo2+=2.2){
+    var tLat=zLat+zW*0.4;
+    var p1=g2c(lo2,tLat,W,H),p0=g2c(lo2+1,tLat+4,W,H);
+    arw(ctx,p0[0],p0[1],p1[0],p1[1],5);
+    var bLat=zLat-zW*0.4;
+    var p3=g2c(lo2,bLat,W,H),p2=g2c(lo2+1,bLat-4,W,H);
+    arw(ctx,p2[0],p2[1],p3[0],p3[1],5);
+  }
+  // Region fills using clip technique
+  REGS.forEach(function(reg){
+    ctx.save();
+    pth(ctx,GEO.colombia,W,H);
+    ctx.clip();
+    var rx1=g2c(reg.clip.lo0,reg.clip.la0,W,H);
+    var rx2=g2c(reg.clip.lo1,reg.clip.la1,W,H);
+    ctx.fillStyle=reg.fill;
+    ctx.fillRect(rx1[0],rx2[1],rx2[0]-rx1[0],rx1[1]-rx2[1]);
+    ctx.restore();
+  });
+  // Colombia outline
+  pth(ctx,GEO.colombia,W,H);
+  ctx.fillStyle='rgba(15,40,65,0.25)';ctx.fill();
+  ctx.strokeStyle='rgba(210,235,255,0.85)';ctx.lineWidth=1.8;ctx.stroke();
+  // Region labels — name only
+  var fs=Math.max(10,W*0.024);
+  REGS.forEach(function(reg){
+    var xy=g2c(reg.llon,reg.llat,W,H);
+    ctx.fillStyle=reg.col;
+    ctx.font='700 '+fs+'px Barlow Semi Condensed';
+    ctx.fillText(reg.name,xy[0],xy[1]);
+  });
+  // Cities
+  var cfs=Math.max(8,W*0.017);
+  CITS.forEach(function(c){
+    var xy=g2c(c.lo,c.la,W,H);
+    ctx.beginPath();ctx.arc(xy[0],xy[1],2.5,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.65)';ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.42)';
+    ctx.font='300 '+cfs+'px Barlow';
+    ctx.fillText(c.n,xy[0]+4,xy[1]+3);
+  });
+}
+
+function drawPrecip(mi){
+  var W=pc.width,H=pc.height,ctx=px;
+  ctx.clearRect(0,0,W,H);
+  var pl=46,pr=6,pt=28,pb=30,cw=W-pl-pr,ch=H-pt-pb,maxV=520,bw=cw/12;
+  var fs=13;
+  ctx.fillStyle='#020c18';ctx.fillRect(0,0,W,H);
+  // Grid + Y-axis labels
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+  [0,100,200,300,400,500].forEach(function(v){
+    var y=pt+ch-(v/maxV)*ch;
+    ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(pl+cw,y);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.font=fs+'px Barlow Condensed';
+    ctx.textAlign='right';
+    ctx.fillText(v,pl-5,y+4);
+  });
+  ctx.textAlign='left';
+  // Y unit
+  ctx.fillStyle='rgba(255,255,255,0.3)';
+  ctx.font=(fs-1)+'px Barlow Condensed';
+  ctx.fillText('mm',2,pt-8);
+  // Axes
+  ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pl,pt);ctx.lineTo(pl,pt+ch);ctx.lineTo(pl+cw,pt+ch);ctx.stroke();
+  // Month highlight
+  var hx=pl+mi*bw;
+  ctx.fillStyle='rgba(255,208,96,0.09)';ctx.fillRect(hx,pt,bw,ch);
+  ctx.strokeStyle='rgba(255,208,96,0.5)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(hx+bw/2,pt);ctx.lineTo(hx+bw/2,pt+ch);ctx.stroke();ctx.setLineDash([]);
+  // Series
+  Object.values(PR).forEach(function(d){
+    ctx.beginPath();
+    d.v.forEach(function(val,i){var x=pl+(i+.5)*bw,y=pt+ch-(val/maxV)*ch;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.strokeStyle=d.c;ctx.lineWidth=2;ctx.stroke();
+    ctx.lineTo(pl+11.5*bw,pt+ch);ctx.lineTo(pl+.5*bw,pt+ch);ctx.closePath();
+    ctx.globalAlpha=0.1;ctx.fillStyle=d.c;ctx.fill();ctx.globalAlpha=1;
+  });
+  // X-axis month labels
+  MS.forEach(function(m,i){
+    var x=pl+(i+.5)*bw;
+    ctx.fillStyle=i===mi?'rgba(255,208,96,1)':'rgba(255,255,255,0.5)';
+    ctx.font=fs+'px Barlow Condensed';
+    ctx.textAlign='center';ctx.fillText(m,x,pt+ch+18);
+  });
+  ctx.textAlign='left';
+  // Legend — 2 rows of 2
+  var entries=Object.entries(PR);
+  [[0,1],[2,3]].forEach(function(row,ri){
+    var lx=pl;
+    row.forEach(function(idx){
+      var e=entries[idx];
+      ctx.fillStyle=e[1].c;ctx.fillRect(lx,pt-20+ri*13-4,16,4);
+      ctx.fillStyle='rgba(255,255,255,0.75)';
+      ctx.font=fs+'px Barlow Condensed';
+      ctx.fillText(e[0],lx+20,pt-20+ri*13);
+      lx+=ctx.measureText(e[0]).width+42;
+    });
+  });
+}
+
+function updateUI(mi){
+  document.getElementById('mn').textContent=MF[mi];
+  var la=ZL[mi];
+  document.getElementById('zi').textContent='ZCIT aprox '+Math.abs(la)+(la>=0?'N':'S');
+  var pct=(mi/12)*100;
+  document.getElementById('trkfill').style.width=pct+'%';
+  document.getElementById('trkthumb').style.left=pct+'%';
+  document.querySelectorAll('.mt').forEach(function(el,i){el.classList.toggle('active',i===mi);});
+  document.getElementById('et').textContent=EX[mi].t;
+  document.getElementById('eb').innerHTML=EX[mi].b;
+}
+
+function draw(){drawMap(t);drawPrecip(month);updateUI(month);}
+
+function animate(ts){
+  if(!playing)return;
+  if(lastTs){
+    var dt=ts-lastTs;acc+=dt*spd;
+    if(acc>=MDUR){acc-=MDUR;month=(month+1)%12;}
+    t=month+acc/MDUR;drawMap(t);drawPrecip(month);updateUI(month);
+  }
+  lastTs=ts;raf=requestAnimationFrame(animate);
+}
+
+var bar=document.getElementById('mbar');
+MS.forEach(function(m,i){
+  var sp=document.createElement('span');sp.className='mt';sp.textContent=m;
+  sp.addEventListener('click',function(){month=i;t=i;acc=0;draw();});
+  bar.appendChild(sp);
+});
+
+document.getElementById('bplay').addEventListener('click',function(){
+  playing=!playing;
+  var b=document.getElementById('bplay');
+  if(playing){b.innerHTML='&#9646;&#9646; Pausar';b.classList.add('on');lastTs=0;acc=0;raf=requestAnimationFrame(animate);}
+  else{b.innerHTML='&#9654; Reproducir';b.classList.remove('on');cancelAnimationFrame(raf);}
+});
+document.getElementById('breset').addEventListener('click',function(){
+  playing=false;cancelAnimationFrame(raf);month=0;t=0;acc=0;
+  document.getElementById('bplay').innerHTML='&#9654; Reproducir';
+  document.getElementById('bplay').classList.add('on');draw();
+});
+document.getElementById('bspeed').addEventListener('click',function(){
+  spd=spd===0.5?1:spd===1?2:spd===2?3:0.5;
+  document.getElementById('bspeed').textContent=spd+'x';
+});
+
+var trk=document.getElementById('trk');var drag=false;
+function setM(cx){
+  var r=trk.getBoundingClientRect();
+  var pct=Math.max(0,Math.min(1,(cx-r.left)/r.width));
+  month=Math.round(pct*12)%12;t=month;acc=0;draw();
+}
+trk.addEventListener('mousedown',function(e){drag=true;setM(e.clientX);});
+document.addEventListener('mousemove',function(e){if(drag)setM(e.clientX);});
+document.addEventListener('mouseup',function(){drag=false;});
+trk.addEventListener('touchstart',function(e){drag=true;setM(e.touches[0].clientX);});
+document.addEventListener('touchmove',function(e){if(drag)setM(e.touches[0].clientX);});
+document.addEventListener('touchend',function(){drag=false;});
+
+scaleSlide();sizeC();
+window.addEventListener('resize',function(){scaleSlide();sizeC();});
+</script>
+</body>
+</html>
